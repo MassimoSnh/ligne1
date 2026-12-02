@@ -52,7 +52,9 @@ function box(x, y, z, w, h, d, c, solid = true, glow = false) {
 const deco = (x, y, z, w, h, d, c) => box(x, y, z, w, h, d, c, false);
 const rnd = (a, b) => a + Math.random() * (b - a);
 let seed = 7; const srnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-const MX = 34, MZ = 26;
+const CARTE = new URLSearchParams(location.search).get("carte") === "port" ? "port" : "lotissement";
+const MX = CARTE === "port" ? 62 : 34, MZ = CARTE === "port" ? 44 : 26;
+if (CARTE === "lotissement") {
 // sol, taches d'herbe, route, trottoirs
 TX = "grass"; box(-MX - 40, -1, -MZ - 40, MX * 2 + 80, 1, MZ * 2 + 80, 0x6aa84f, false);
 for (let i = 0; i < 40; i++) { const w = 2 + srnd() * 5, d = 2 + srnd() * 5; deco(-MX + srnd() * (MX * 2 - w), 0.002, -MZ + srnd() * (MZ * 2 - d), w, 0.01, d, [0x62a046, 0x74b257, 0x5e9a43][i % 3]); }
@@ -68,12 +70,15 @@ TX = "leaves";
 box(-MX - 1, 0, -MZ - 1, MX * 2 + 2, 2.2, 1, 0x2f6b2a); box(-MX - 1, 0, MZ, MX * 2 + 2, 2.2, 1, 0x2f6b2a);
 box(-MX - 1, 0, -MZ, 1, 2.2, MZ * 2, 0x2f6b2a); box(MX, 0, -MZ, 1, 2.2, MZ * 2, 0x2f6b2a);
 for (let x = -MX; x < MX; x += 3) { deco(x + srnd(), 2.2, -MZ - 1, 1.4, 0.35, 1, 0x356f2f); deco(x + srnd(), 2.2, MZ, 1.4, 0.35, 1, 0x356f2f); }
+}
 // au loin : collines, montagnes, château d'eau, nuages
 TX = "grass";
-for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2 + srnd() * 0.2, r = 62 + srnd() * 25, cx = Math.cos(a) * r, cz = Math.sin(a) * r; let w = 22 + srnd() * 18, y = -1; const h = 3 + srnd() * 5, cols = i % 3 ? [0x5f9a55, 0x6aa65e, 0x7db36f, 0xe5e7eb] : [0x7a8f86, 0x8a9e96, 0x9fb0aa, 0xf8fafc];
+for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2 + srnd() * 0.2, r = MX + 28 + srnd() * 25, cx = Math.cos(a) * r, cz = Math.sin(a) * r; let w = 22 + srnd() * 18, y = -1; const h = 3 + srnd() * 5, cols = i % 3 ? [0x5f9a55, 0x6aa65e, 0x7db36f, 0xe5e7eb] : [0x7a8f86, 0x8a9e96, 0x9fb0aa, 0xf8fafc];
   for (let k = 0; k < 4 && w > 3; k++) { deco(cx - w / 2, y, cz - w / 2, w, h, w * 0.8, cols[k]); y += h; w *= 0.62; } }
+if (CARTE === "lotissement") {
 TX = "metal"; deco(-8, 0, -48, 1, 16, 1, 0x9ca3af); deco(-4, 0, -48, 1, 16, 1, 0x9ca3af); deco(-8, 0, -44, 1, 16, 1, 0x9ca3af); deco(-4, 0, -44, 1, 16, 1, 0x9ca3af);
 deco(-10, 16, -50, 9, 6, 9, 0xe2e8f0); deco(-9, 22, -49, 7, 1.2, 7, 0xcbd5e1); deco(-10.05, 18, -50.05, 9.1, 1, 9.1, 0x3b82f6);
+}
 TX = "noise";
 const clouds = [], CLOUD = new T.MeshBasicMaterial({ color: 0xffffff, fog: false });
 for (let i = 0; i < 14; i++) { const g = new T.Group(), n = 3 + Math.floor(srnd() * 3); for (let k = 0; k < n; k++) { const m = new T.Mesh(geo, CLOUD); m.scale.set(5 + srnd() * 6, 1.6 + srnd() * 1.5, 4 + srnd() * 4); m.position.set(k * 4 - n * 2, srnd(), srnd() * 3); g.add(m); } g.position.set(-90 + srnd() * 180, 32 + srnd() * 14, -80 + srnd() * 160); scene.add(g); clouds.push(g); }
@@ -163,6 +168,18 @@ function house(x0, z0, w, d, wall, roof, front) {
     doors: [[dx + dw / 2, (front > 0 ? z0 + d : z0) + fdz * 1.1, dx + dw / 2, (front > 0 ? z0 + d : z0) - fdz * 1.3], [x0 + w / 2, (front > 0 ? z0 : z0 + d) - fdz * 1.1, x0 + w / 2, (front > 0 ? z0 : z0 + d) + fdz * 1.3]],
     sb: [sx + sw / 2, zb - dir * 0.55], st: [sx + sw / 2, dir < 0 ? hz1 - 0.8 : hz2 + 0.8] });
 }
+function lamp(x, z, side) { box(x - 0.1, 0, z - 0.1, 0.2, 4.2, 0.2, 0x374151); deco(x - 0.08, 4.1, side > 0 ? z - 1 : z, 0.16, 0.16, 1.1, 0x374151); box(x - 0.25, 3.9, side > 0 ? z - 1.2 : z + 0.8, 0.5, 0.22, 0.5, 0xfff3c4, false, true); box(x - 0.25, 0, z - 0.25, 0.5, 0.3, 0.5, 0x4b5563); }
+function car(x, z, c, rot) {
+  const [w, d] = rot ? [1.9, 4.2] : [4.2, 1.9];
+  box(x, 0.3, z, w, 0.9, d, c); box(x + (rot ? 0.15 : 1), 1.2, z + (rot ? 1 : 0.15), rot ? 1.6 : 2.2, 0.7, rot ? 2.2 : 1.6, 0x1f2937);
+  deco(x + (rot ? 0.1 : 0.95), 1.25, z + (rot ? 0.95 : 0.1), rot ? 1.7 : 2.3, 0.55, rot ? 2.3 : 1.7, 0x93c5fd);
+  for (const [a, b] of [[0.2, 0.2], [w - 0.7, 0.2], [0.2, d - 0.7], [w - 0.7, d - 0.7]]) { deco(x + a, 0, z + b, 0.5, 0.5, 0.5, 0x111111); }
+  if (rot) { deco(x + 0.2, 0.75, z - 0.03, 0.4, 0.2, 0.05, 0xfef9c3); deco(x + w - 0.6, 0.75, z - 0.03, 0.4, 0.2, 0.05, 0xfef9c3); deco(x + 0.2, 0.75, z + d, 0.4, 0.2, 0.05, 0xdc2626); deco(x + w - 0.6, 0.75, z + d, 0.4, 0.2, 0.05, 0xdc2626); }
+  else { deco(x - 0.03, 0.75, z + 0.2, 0.05, 0.2, 0.4, 0xfef9c3); deco(x - 0.03, 0.75, z + d - 0.6, 0.05, 0.2, 0.4, 0xfef9c3); deco(x + w, 0.75, z + 0.2, 0.05, 0.2, 0.4, 0xdc2626); deco(x + w, 0.75, z + d - 0.6, 0.05, 0.2, 0.4, 0xdc2626); }
+}
+function tree(x, z) { TX = "planks"; box(x - 0.25, 0, z - 0.25, 0.5, 2.2, 0.5, 0x7c4a1d); TX = "leaves"; box(x - 1.3, 2.2, z - 1.3, 2.6, 2, 2.6, 0x3f8f3a); box(x - 0.8, 4.2, z - 0.8, 1.6, 1, 1.6, 0x4ea84a); deco(x - 1.5, 2.6, z - 0.6, 0.3, 1, 1.2, 0x3a8434); deco(x + 1.2, 2.8, z - 0.5, 0.3, 0.9, 1, 0x47973f); }
+function pine(x, z) { TX = "planks"; box(x - 0.2, 0, z - 0.2, 0.4, 1.4, 0.4, 0x6b3f1d); TX = "leaves"; let s = 2.6; for (let y = 1.2; s > 0.5; y += 0.9, s -= 0.55) deco(x - s / 2, y, z - s / 2, s, 0.9, s, y > 3 ? 0x2d6a3e : 0x255a34); }
+if (CARTE === "lotissement") {
 house(-20, -19, 16, 11, 0xf1f5f9, 0xb91c1c, 1);
 house(4, 8, 16, 11, 0xfde68a, 0x1d4ed8, -1);
 house(8, -19, 12, 10, 0xe9d5ff, 0x374151, 1);
@@ -172,26 +189,15 @@ TX = "planks";
 for (const [x, z, w] of [[-21, -7.6, 6], [-9, -7.6, 6], [7, -7.6, 4], [16, -7.6, 5], [3, 7, 7], [14, 7, 7], [-25, 7, 5], [-15, 7, 5]]) { box(x, 0, z, w, 0.8, 0.25, 0xffffff); for (let k = 0; k <= w; k += 1) deco(x + k - 0.07, 0, z - 0.03, 0.14, 1.05, 0.31, 0xf1f5f9); }
 // lampadaires
 TX = "metal";
-function lamp(x, z, side) { box(x - 0.1, 0, z - 0.1, 0.2, 4.2, 0.2, 0x374151); deco(x - 0.08, 4.1, side > 0 ? z - 1 : z, 0.16, 0.16, 1.1, 0x374151); box(x - 0.25, 3.9, side > 0 ? z - 1.2 : z + 0.8, 0.5, 0.22, 0.5, 0xfff3c4, false, true); box(x - 0.25, 0, z - 0.25, 0.5, 0.3, 0.5, 0x4b5563); }
 for (let x = -28; x <= 28; x += 14) { lamp(x, 4.7, 1); if (x + 7 < 33) lamp(x + 7, -4.7, -1); }
 // voitures (avec phares, vitres, jantes)
 TX = "metal";
-function car(x, z, c, rot) {
-  const [w, d] = rot ? [1.9, 4.2] : [4.2, 1.9];
-  box(x, 0.3, z, w, 0.9, d, c); box(x + (rot ? 0.15 : 1), 1.2, z + (rot ? 1 : 0.15), rot ? 1.6 : 2.2, 0.7, rot ? 2.2 : 1.6, 0x1f2937);
-  deco(x + (rot ? 0.1 : 0.95), 1.25, z + (rot ? 0.95 : 0.1), rot ? 1.7 : 2.3, 0.55, rot ? 2.3 : 1.7, 0x93c5fd);
-  for (const [a, b] of [[0.2, 0.2], [w - 0.7, 0.2], [0.2, d - 0.7], [w - 0.7, d - 0.7]]) { deco(x + a, 0, z + b, 0.5, 0.5, 0.5, 0x111111); }
-  if (rot) { deco(x + 0.2, 0.75, z - 0.03, 0.4, 0.2, 0.05, 0xfef9c3); deco(x + w - 0.6, 0.75, z - 0.03, 0.4, 0.2, 0.05, 0xfef9c3); deco(x + 0.2, 0.75, z + d, 0.4, 0.2, 0.05, 0xdc2626); deco(x + w - 0.6, 0.75, z + d, 0.4, 0.2, 0.05, 0xdc2626); }
-  else { deco(x - 0.03, 0.75, z + 0.2, 0.05, 0.2, 0.4, 0xfef9c3); deco(x - 0.03, 0.75, z + d - 0.6, 0.05, 0.2, 0.4, 0xfef9c3); deco(x + w, 0.75, z + 0.2, 0.05, 0.2, 0.4, 0xdc2626); deco(x + w, 0.75, z + d - 0.6, 0.05, 0.2, 0.4, 0xdc2626); }
-}
 car(-6, -3, 0xdc2626, false); car(10, 1.2, 0x2563eb, false); car(-2, -12, 0x16a34a, true); car(24, 10, 0xf59e0b, true);
 // le bus en travers
 TX = "metal";
 box(-31, 0.4, -3.5, 2.8, 2.6, 9, 0xfacc15); box(-31.05, 1.7, -3, 2.9, 0.8, 8, 0x1f2937); deco(-31, 0, -3, 2.8, 0.5, 8, 0x111111);
 deco(-31.06, 1.2, -3.5, 2.92, 0.12, 9, 0x111827); deco(-30.4, 2.95, -3.2, 1.6, 0.15, 8.4, 0xeab308);
 // arbres : feuillus et sapins
-function tree(x, z) { TX = "planks"; box(x - 0.25, 0, z - 0.25, 0.5, 2.2, 0.5, 0x7c4a1d); TX = "leaves"; box(x - 1.3, 2.2, z - 1.3, 2.6, 2, 2.6, 0x3f8f3a); box(x - 0.8, 4.2, z - 0.8, 1.6, 1, 1.6, 0x4ea84a); deco(x - 1.5, 2.6, z - 0.6, 0.3, 1, 1.2, 0x3a8434); deco(x + 1.2, 2.8, z - 0.5, 0.3, 0.9, 1, 0x47973f); }
-function pine(x, z) { TX = "planks"; box(x - 0.2, 0, z - 0.2, 0.4, 1.4, 0.4, 0x6b3f1d); TX = "leaves"; let s = 2.6; for (let y = 1.2; s > 0.5; y += 0.9, s -= 0.55) deco(x - s / 2, y, z - s / 2, s, 0.9, s, y > 3 ? 0x2d6a3e : 0x255a34); }
 for (const [x, z] of [[-28, -20], [28, -14], [28, 20], [-4, 21], [0, -22], [-30, 18], [30, -24]]) tree(x, z);
 for (const [x, z] of [[-32, -12], [-32, 23], [32, 14], [12, 23.5], [-14, 23.5], [21, -23.5], [-10, -23.5], [5, -23.5]]) pine(x, z);
 // buissons et massifs de fleurs
@@ -226,6 +232,106 @@ box(-30.6, 0, -11.4, 0.8, 0.9, 2.4, 0xa8a29e); TX = "planks"; box(-24.4, 0, -10.
 TX = "planks"; box(-6.6, 0, 15.6, 2, 0.75, 1, 0x92400e); deco(-6.6, 0, 15, 2, 0.42, 0.35, 0x78350f); deco(-6.6, 0, 16.9, 2, 0.42, 0.35, 0x78350f);
 box(-1, 0, 11, 1.2, 1.2, 1.2, 0xa16207);
 TX = "concrete"; box(30.2, 0, -10.6, 2.4, 0.9, 0.8, 0xa8a29e); box(24.2, 0, -10, 0.8, 0.9, 2, 0xa8a29e);
+}
+// ---------- carte 2 : le port (grande, pour jouer à 10) ----------
+function buildPort() {
+  // sol en béton, marquages, quai au nord, clôture tout autour
+  TX = "concrete"; box(-MX - 40, -1, -MZ, MX * 2 + 80, 1, MZ * 2 + 40, 0xb8b4ac, false);
+  TX = "asphalt";
+  for (const [x, z, w, d] of [[-60, -5, 22, 9], [-40, -12, 9, 16], [-40, -12, 30, 8], [-12, -8, 18, 14], [6, -2, 22, 8], [26, -14, 9, 20], [26, -14, 34, 8], [-8, 6, 10, 32], [-8, 30, 30, 6], [12, 12, 9, 18], [12, 22, 40, 7]]) box(x, -0.98, z, w, 1, d, 0x4b5563, false);
+  TX = "noise";
+  for (const [x, z, w, d] of [[-56, -0.8, 3, 0.3], [-49, -0.8, 3, 0.3], [-35.8, -6, 0.3, 3], [-28, -8.2, 3, 0.3], [-20, -8.2, 3, 0.3], [12, 1.8, 3, 0.3], [20, 1.8, 3, 0.3], [30.3, -6, 0.3, 3], [40, -10.2, 3, 0.3], [-3.2, 14, 0.3, 3], [-3.2, 22, 0.3, 3], [24, 25.3, 3, 0.3], [34, 25.3, 3, 0.3]]) deco(x, 0.03, z, w, 0.02, d, 0xfacc15);
+  for (let i = 0; i < 30; i++) { const w = 2 + srnd() * 6, d = 1 + srnd() * 3; deco(-MX + srnd() * (MX * 2 - w), 0.004, -MZ + 8 + srnd() * (MZ * 2 - 10 - d), w, 0.01, d, [0xa8a29e, 0xc4bfb6, 0x9c978f][i % 3]); }
+  // l'eau, le bord du quai, les bittes d'amarrage
+  TX = "noise"; deco(-MX - 60, -1.6, -MZ - 70, MX * 2 + 120, 0.2, 70, 0x2563eb);
+  TX = "concrete"; deco(-MX - 40, -1.4, -MZ - 0.6, MX * 2 + 80, 1.4, 0.6, 0x78716c);
+  TX = "metal"; box(-MX, 0, -MZ - 0.2, MX * 2, 1.05, 0.25, 0xfacc15);
+  for (let x = -MX + 4; x < MX; x += 8) { box(x, 0, -MZ + 0.4, 0.6, 0.7, 0.6, 0x1f2937); deco(x - 0.1, 0.7, -MZ + 0.3, 0.8, 0.15, 0.8, 0x111827); }
+  // le cargo amarré
+  deco(-30, -1.6, -MZ - 26, 60, 6, 20, 0x1e3a5f); deco(-30, 4.4, -MZ - 26, 60, 0.6, 20, 0x7f1d1d); deco(14, 4.9, -MZ - 22, 12, 9, 12, 0xf1f5f9); deco(15, 13.9, -MZ - 21, 10, 0.6, 10, 0xdc2626);
+  for (let i = 0; i < 6; i++) deco(-26 + i * 6.5, 5, -MZ - 20, 6, 2.6, 2.4, [0xdc2626, 0x2563eb, 0x16a34a, 0xf59e0b, 0x7c3aed, 0x0ea5e9][i]);
+  // clôture grillagée sur les trois autres côtés
+  TX = "metal";
+  box(-MX - 1, 0, -MZ, 1, 3.2, MZ * 2 + 1, 0x6b7280); box(MX, 0, -MZ, 1, 3.2, MZ * 2 + 1, 0x6b7280); box(-MX - 1, 0, MZ, MX * 2 + 2, 3.2, 1, 0x6b7280);
+  for (let x = -MX; x <= MX; x += 4) deco(x - 0.1, 0, MZ - 0.1, 0.2, 3.6, 0.2, 0x374151);
+  // deux grues portiques au bord du quai (on passe entre les pieds)
+  for (const cx of [-34, 22]) {
+    for (const [a, b] of [[0, 0], [12, 0], [0, 9], [12, 9]]) box(cx + a, 0, -MZ + 1 + b, 1.2, 18, 1.2, 0xf59e0b);
+    deco(cx - 1, 18, -MZ + 1, 14.2, 1.4, 10.2, 0xf59e0b); deco(cx + 4, 19.4, -MZ - 22, 3, 1.2, 34, 0xea580c); deco(cx + 4.5, 20.6, -MZ + 3, 2, 2, 3, 0x1f2937);
+    deco(cx + 5.3, 6, -MZ - 8, 0.15, 13.4, 0.15, 0x111827); deco(cx + 3.6, 4.8, -MZ - 9.2, 3.6, 1.2, 2.6, 0x2563eb);
+  }
+  // le parc à conteneurs : blocs de 1 ou 2 étages, allées larges
+  const COL = [0xdc2626, 0x2563eb, 0x16a34a, 0xf59e0b, 0x7c3aed, 0x0ea5e9, 0xb45309, 0x64748b, 0xdb2777];
+  const dk = c => new T.Color(c).multiplyScalar(0.78).getHex();
+  const cont = (x, y, z, rot, c) => {
+    const [w, d] = rot ? [2.45, 6.1] : [6.1, 2.45]; TX = "metal"; box(x, y, z, w, 2.6, d, c);
+    for (let k = 0.35; k < (rot ? d : w) - 0.2; k += 0.5) rot ? deco(x - 0.04, y + 0.15, z + k, w + 0.08, 2.3, 0.12, dk(c)) : deco(x + k, y + 0.15, z - 0.04, 0.12, 2.3, d + 0.08, dk(c));
+    deco(rot ? x + 0.3 : x + w - 0.08, y + 0.3, rot ? z + d - 0.08 : z + 0.3, rot ? 1.85 : 0.1, 2, rot ? 0.1 : 1.85, 0x374151);
+  };
+  const steps = (x, z, dirx, dirz) => { TX = "planks"; for (let i = 0; i < 5; i++) box(x + dirx * i * 0.5 - (dirx ? 0 : 0.8), 0, z + dirz * i * 0.5 - (dirz ? 0 : 0.8), dirx ? 0.5 : 1.6, 0.52 * (5 - i), dirz ? 0.5 : 1.6, 0xa16207); };
+  // conteneurs en quinconce : pas de longue ligne droite
+  let n = 0;
+  for (let ci = 0, gx = -55; gx <= 50; gx += 9.6, ci++) for (let gz = -33 + (ci % 2) * 4; gz <= 20; gz += 8) {
+    const x = gx + (srnd() - 0.5) * 2.4, z = gz + (srnd() - 0.5) * 2;
+    if (Math.hypot(x + 3, z + 2) < 13) continue; // place de la tour
+    n++; if (srnd() < 0.12) continue;
+    const rot = srnd() < 0.4, c1 = COL[Math.floor(srnd() * COL.length)], c2 = COL[Math.floor(srnd() * COL.length)];
+    cont(x, 0, z, rot, c1);
+    if (srnd() < 0.5) rot ? cont(x + 2.55, 0, z + 1.5, true, c2) : cont(x + 1.4, 0, z + 2.55, false, c2);
+    if (srnd() < 0.3) cont(x + (rot ? 0 : 0.2), 2.6, z + (rot ? 0.3 : 0), rot, COL[(n * 5) % COL.length]);
+    else if (srnd() < 0.6) rot ? steps(x + 1.2, z - 0.05, 0, -1) : steps(x + 6.15, z + 1.2, 1, 0);
+  }
+  // échafaudages : plateformes à 3 m avec escalier et garde-corps
+  const tower = (x, z, dir) => {
+    TX = "metal"; for (const [a, b] of [[0, 0], [3, 0], [0, 3], [3, 3]]) box(x + a, 0, z + b, 0.25, 3, 0.25, 0x9ca3af);
+    TX = "planks"; box(x, 2.8, z, 3.25, 0.2, 3.25, 0x92400e);
+    TX = "metal"; box(x, 3, z, 3.25, 1, 0.12, 0xfacc15); box(x, 3, z + 3.13, 3.25, 1, 0.12, 0xfacc15); box(dir > 0 ? x : x + 3.13, 3, z, 0.12, 1, 3.25, 0xfacc15);
+    TX = "planks"; for (let i = 0; i < 6; i++) box(dir > 0 ? x + 3.25 + i * 0.5 : x - 0.5 - i * 0.5, 0, z + 0.8, 0.5, 0.5 * (6 - i) - 0.05, 1.6, 0xa16207);
+  };
+  for (const [x, z, d] of [[-46, -26, 1], [-24, 12, -1], [18, -26, 1], [40, 6, -1], [-56, 8, 1], [50, -20, -1]]) tower(x, z, d);
+  // passerelles en hauteur entre deux échafaudages
+  TX = "metal";
+  const walk = (x1, z1, x2, z2) => { const w = Math.abs(x2 - x1) || 1.4, d = Math.abs(z2 - z1) || 1.4; box(Math.min(x1, x2), 2.8, Math.min(z1, z2), w, 0.2, d, 0x6b7280); if (w > d) { deco(Math.min(x1, x2), 3, Math.min(z1, z2) - 0.05, w, 0.9, 0.08, 0xfacc15); deco(Math.min(x1, x2), 3, Math.min(z1, z2) + d, w, 0.9, 0.08, 0xfacc15); } else { deco(Math.min(x1, x2) - 0.05, 3, Math.min(z1, z2), 0.08, 0.9, d, 0xfacc15); deco(Math.min(x1, x2) + w, 3, Math.min(z1, z2), 0.08, 0.9, d, 0xfacc15); } for (let k = 0; k <= Math.max(w, d); k += 4) box(w > d ? Math.min(x1, x2) + k : Math.min(x1, x2) + 0.6, 0, w > d ? Math.min(z1, z2) + 0.6 : Math.min(z1, z2) + k, 0.2, 2.8, 0.2, 0x4b5563); };
+  walk(-42.75, -24.6, -24, -25.9); walk(-22.6, 15.25, -22.6, 28);
+  // tour de contrôle au centre : étage ouvert à 3,5 m, escalier, cabine vitrée
+  TX = "concrete"; for (const [a, b] of [[0, 0], [6.6, 0], [0, 6.6], [6.6, 6.6]]) box(-6.4 + a, 0, -5.4 + b, 0.6, 3.5, 0.6, 0xa8a29e);
+  box(-6.6, 3.3, -5.6, 7.4, 0.25, 7.4, 0x9ca3af);
+  TX = "metal"; box(-6.6, 3.55, -5.6, 7.4, 1, 0.15, 0x374151); box(-6.6, 3.55, 1.65, 4.6, 1, 0.15, 0x374151); box(-6.6, 3.55, -5.6, 0.15, 1, 7.4, 0x374151); box(0.65, 3.55, -5.6, 0.15, 1, 4.8, 0x374151);
+  TX = "noise"; deco(-5.2, 4.55, -4.2, 4, 2, 4, 0x93c5fd); deco(-5.4, 6.55, -4.4, 4.4, 0.3, 4.4, 0xf1f5f9); box(-5.2, 3.55, -4.2, 0.2, 2, 0.2, 0xe5e7eb); box(-1.4, 3.55, -0.4, 0.2, 2, 0.2, 0xe5e7eb);
+  TX = "planks"; for (let i = 0; i < 7; i++) box(-1.6 + i * 0.5, 0, 1.85 + 0, 0.5, 0.5 * (7 - i) - 0.05, 1.6, 0x78716c);
+  // quais de chargement surélevés (1,3 m) avec marches et caisses
+  TX = "concrete";
+  const dock = (x, z, w, d) => { box(x, 0, z, w, 1.3, d, 0xd6d3d1); deco(x, 1.3, z, w, 0.05, 0.25, 0xfacc15); TX = "planks"; for (let i = 0; i < 3; i++) { box(x - 0.5 - i * 0.5 + 0.5 * 0 - 0.5 * 0, 0, z + d / 2 - 0.8, 0.5, 1.3 - i * 0.43, 1.6, 0x78716c); box(x + w + i * 0.5, 0, z + d / 2 - 0.8, 0.5, 1.3 - i * 0.43, 1.6, 0x78716c); } TX = "concrete"; };
+  dock(36, -36, 18, 6); dock(-58, 16, 14, 6);
+  TX = "planks"; for (const [x, z] of [[39, -34], [44, -33], [49, -35], [-54, 18], [-49, 19]]) { box(x, 1.3, z, 1.2, 1.2, 1.2, 0xa16207); }
+  // tas de gravier en gradins (on peut grimper dessus)
+  TX = "concrete"; for (const [x, z] of [[-34, 30], [46, 32], [-50, -38]]) for (let k = 0; k < 3; k++) box(x + k * 0.8, 0, z + k * 0.8, 6 - k * 1.6, 0.5 * (k + 1), 4 - k * 1.6, [0x9c8f80, 0x8a7f72, 0x7a7065][k]);
+  // les bureaux du port (à étage) côté sud
+  house(-52, 28, 16, 11, 0xe5e7eb, 0x1e3a5f, -1);
+  house(-17, 30, 14, 10, 0xfde68a, 0x7f1d1d, -1);
+  house(26, 28, 16, 11, 0xd1d5db, 0x374151, -1);
+  // hangar ouvert (toit sur poteaux) au sud-est
+  TX = "metal"; for (const [a, b] of [[0, 0], [10, 0], [0, 8], [10, 8], [5, 0], [5, 8]]) box(47 + a, 0, 26 + b, 0.5, 5, 0.5, 0x6b7280);
+  deco(46.5, 5, 25.5, 11.5, 0.4, 9, 0x9ca3af); TX = "planks";
+  for (const [x, z] of [[49, 28], [50.5, 28], [49, 29.5], [53, 31], [54.4, 31], [53.7, 31.2]]) box(x, 0, z, 1.3, 1.1, 1.3, 0xa16207);
+  // camions, chariots, palettes, fûts : de quoi se couvrir partout
+  car(-28, -4.8, 0xdc2626, false); car(16, 2.6, 0x2563eb, false); car(-3.8, 14, 0x16a34a, true); car(2, -24, 0xf59e0b, true);
+  TX = "metal";
+  for (const [x, z, c] of [[-46, -2.5, 0xf97316], [36, -3.2, 0x0ea5e9]]) { box(x, 0.4, z, 9, 3, 2.6, c); box(x + 9.2, 0.4, z + 0.2, 2.6, 2.4, 2.2, 0x1f2937); deco(x + 9.3, 1.6, z + 0.15, 2.4, 0.9, 2.3, 0x93c5fd); }
+  TX = "planks";
+  for (const [x, z] of [[-10, -12], [10, 10], [-14, 9], [12, -14], [-40, 14], [40, -18], [-22, -22], [28, 20], [-56, 22], [56, -30], [-8, 28], [8, -34]]) { box(x, 0, z, 1.3, 0.75, 1.3, 0xb45309); box(x + 0.1, 0.75, z + 0.1, 1.1, 0.4, 1.1, 0x92400e); }
+  TX = "metal";
+  for (const [x, z, c] of [[7, -9, 0x1d4ed8], [7.7, -9, 0x1d4ed8], [-8, 7, 0x166534], [-8.7, 7, 0xdc2626], [-58, -36, 0x1d4ed8], [58, 38, 0x166534], [-20, 18, 0xdc2626], [24, -22, 0x1d4ed8]]) box(x, 0, z, 0.65, 1, 0.65, c);
+  // murets en béton (jersey) autour de la place centrale
+  TX = "concrete";
+  for (const [x, z, w, d] of [[-14, -9, 3, 0.6], [5, 6, 3, 0.6], [-13, 6, 0.6, 3], [9, -10, 0.6, 3], [-30, -3, 3, 0.6], [24, 0, 3, 0.6], [-6, 20, 3, 0.6], [-5, -22, 3, 0.6], [-52, -3, 0.6, 3], [52, 3, 0.6, 3], [14, 18, 3, 0.6], [-20, 26, 0.6, 3]]) box(x, 0, z, w, 0.95, d, 0xd6d3d1);
+  // lampadaires des grandes allées
+  for (let x = -54; x <= 54; x += 18) { lamp(x, 6.6, 1); lamp(x + 9, -6.6, -1); }
+  // quelques arbres en bac et sapins près des bureaux
+  for (const [x, z] of [[-36, 40], [-4, 41], [44, 40], [-60, 36]]) pine(x, z);
+  for (const [x, z] of [[-30, 26], [12, 26]]) tree(x, z);
+}
+if (CARTE === "port") buildPort();
 
 // fusion des blocs statiques : beaucoup moins d'objets à dessiner (plus fluide sur téléphone)
 (function mergeStatic() {
@@ -375,7 +481,7 @@ let ft = 0; function floatTxt(s) { $("#banner").textContent = s; ft = 0.8; }
 const hitMark = () => { snd("hit"); $("#cross").classList.add("hit"); setTimeout(() => $("#cross").classList.remove("hit"), 90); };
 
 /* ---------- robots ---------- */
-const SPAWNS = [[-32, -24], [32, -24], [-32, 24], [32, 24], [-32, 0], [32, 0], [0, -24], [0, 24]];
+const SPAWNS = CARTE === "port" ? [[-58, -36], [58, -36], [-58, 38], [58, 38], [-58, 0], [58, 0], [-3, -38], [-3, 40], [-30, 40], [30, -36]] : [[-32, -24], [32, -24], [-32, 24], [32, 24], [-32, 0], [32, 0], [0, -24], [0, 24]];
 const RT = {
   grunt: { body: 0x9ca3af, scale: 1, hp: 3.4, speed: 2.5, melee: 14, pts: 100 },
   runner: { body: 0xf97316, scale: 0.85, bulk: 0.8, hp: 1.8, speed: 4.9, melee: 10, pts: 120, core: 0xfde047, fins: true },
@@ -418,7 +524,8 @@ function makeRobot(type, wave) {
   // jambes (pivot à la hanche)
   const leg = sx => { const p = joint(g, sx * 0.18 * B, 0.66, 0); part(p, 0.24, 0.3, 0.26, 0, -0.15, 0, dark); part(p, 0.22, 0.09, 0.22, 0, -0.33, 0.02, mid); part(p, 0.22, 0.28, 0.24, 0, -0.5, 0, body); part(p, 0.27, 0.1, 0.4, 0, -0.61, 0.07, dark); return p; };
   const legL = leg(-1), legR = leg(1);
-  const [sx, sz] = SPAWNS[Math.floor(Math.random() * SPAWNS.length)];
+  let [sx, sz] = SPAWNS[Math.floor(Math.random() * SPAWNS.length)];
+  if (CARTE === "port") for (let k = 0; k < 40; k++) { const a = Math.random() * Math.PI * 2, r = 24 + Math.random() * 16, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (Math.abs(x) < MX - 2 && Math.abs(z) < MZ - 2 && !hitsAt(x, 0, z, 0.8, 0)) { sx = x; sz = z; break; } }
   g.position.set(sx + rnd(-1.5, 1.5), 0, sz + rnd(-1.5, 1.5)); g.scale.setScalar(def.scale); scene.add(g);
   const hpMul = 1 + (wave - 1) * 0.16, spMul = Math.min(2, 1 + (wave - 1) * 0.05);
   const e = { g, type, def, body, eyeM, legL, legR, armL, armR, head, y: 0, hp: def.hp * hpMul, speed: (def.speed + Math.random() * 0.35) * spMul, t: Math.random() * 6, flash: 0, stuck: 0, side: 0, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: rnd(1, 3), cd: rnd(0.8, 2.2), aim: 0, wave, laser: null, push: null };
@@ -460,7 +567,22 @@ function navTarget(e) {
   if (hp && he !== hp) { const dr = door(hp); return near([dr[0], dr[1]], 0.9) ? [dr[2], dr[3]] : [dr[0], dr[1]]; } // entrer
   if (up && he && he === hp && !eup && !(z > he.z0 + 0.95 && z < he.z0 + he.d - 0.95) && !near(he.sb, 1.2)) { const dr = door(he); if (!near([dr[2], dr[3]], 0.5)) return [dr[2], dr[3]]; } // s'écarter du mur de la porte
   if (hp && he === hp && up && !eup) return near(hp.sb, 0.8) || e.y > 0.25 ? hp.st : hp.sb;               // monter
-  return null;
+  return flowStep(x, z);
+}
+// carte des distances jusqu'au joueur (recalculée deux fois par seconde) : les robots contournent les conteneurs
+const NAV = { w: 0, h: 0, block: null, dist: null, t: -1, pc: -1 };
+function navBuild() { NAV.w = Math.ceil(MX * 2); NAV.h = Math.ceil(MZ * 2); NAV.block = new Uint8Array(NAV.w * NAV.h); NAV.dist = new Int32Array(NAV.w * NAV.h); for (let j = 0; j < NAV.h; j++) for (let i = 0; i < NAV.w; i++) NAV.block[j * NAV.w + i] = hitsAt(i - MX + 0.5, 0, j - MZ + 0.5, 0.5, 0.95) ? 1 : 0; }
+const cellOf = (x, z) => { const i = Math.floor(x + MX), j = Math.floor(z + MZ); return i < 0 || j < 0 || i >= NAV.w || j >= NAV.h ? -1 : j * NAV.w + i; };
+function navFlow() {
+  if (!NAV.block) navBuild(); const now = performance.now(), pc = cellOf(P.x, P.z); if (pc < 0 || (now - NAV.t < 500 && pc === NAV.pc)) return; NAV.t = now; NAV.pc = pc;
+  const d = NAV.dist, W = NAV.w, H = NAV.h; d.fill(-1); const q = new Int32Array(W * H); let qh = 0, qt = 0; d[pc] = 0; q[qt++] = pc;
+  while (qh < qt) { const c = q[qh++], ci = c % W, cj = (c - ci) / W; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = ci + a, nj = cj + b; if (ni < 0 || nj < 0 || ni >= W || nj >= H) continue; const n = nj * W + ni; if (d[n] !== -1 || NAV.block[n]) continue; d[n] = d[c] + 1; q[qt++] = n; } }
+}
+function flowStep(x, z) {
+  if (Math.hypot(P.x - x, P.z - z) < 5 || P.y > 1.2) return null; navFlow(); const c = cellOf(x, z); if (c < 0) return null;
+  const W = NAV.w, ci = c % W, cj = (c - ci) / W; let best = null, bd = NAV.dist[c] < 0 ? 1e9 : NAV.dist[c];
+  for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const ni = ci + a, nj = cj + b; if (ni < 0 || nj < 0 || ni >= W || nj >= NAV.h) continue; const n = nj * W + ni, dv = NAV.dist[n]; if (dv < 0 || NAV.block[n]) continue; if (a && b && (NAV.block[cj * W + ni] || NAV.block[nj * W + ci])) continue; const v = dv + (a && b ? 0.4 : 0); if (v < bd) { bd = v; best = [ni - MX + 0.5, nj - MZ + 0.5]; } }
+  if (!best) return null; const dx = best[0] - x, dz = best[1] - z, l = Math.hypot(dx, dz) || 1; return [x + dx / l * 2, z + dz / l * 2];
 }
 function moveRobot(e, vx, vz, dt) {
   const s = e.speed * dt, p = e.g.position, ox = p.x, oz = p.z, r = 0.33 * Math.min(1.4, e.def.scale);
@@ -596,7 +718,7 @@ function nextWave() {
   wave++; queue = buildQueue(wave); spawnT = 1.5; snd(wave % 5 === 0 ? "boss" : "wave"); $("#wave").textContent = `Vague ${wave}`;
   $("#banner").textContent = wave % 5 === 0 ? `Vague ${wave} · ${wave >= 10 ? "deux BOSS" : "un BOSS"} arrive${wave >= 10 ? "nt" : ""} !` : wave === 5 ? "Vague 5 · attention aux robots snipers (laser rouge) !" : `Vague ${wave}`; ft = 2.2;
 }
-function medkit() { const x = (Math.random() - 0.5) * 40, z = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 1.5); const m = new T.Mesh(geo, new T.MeshLambertMaterial({ color: 0xffffff })); m.scale.set(0.6, 0.4, 0.6); m.position.set(x, 0.3, z); const c1 = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xdc2626 })); c1.scale.set(0.7, 0.3, 0.3); const c2 = c1.clone(); c2.scale.set(0.3, 0.3, 0.7); c1.position.y = c2.position.y = 0.05; m.add(c1, c2); scene.add(m); medkits.push(m); }
+function medkit() { let x = (Math.random() - 0.5) * 40, z = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 1.5); if (CARTE === "port") { for (let k = 0; k < 30; k++) { x = (Math.random() - 0.5) * 90; z = (Math.random() - 0.5) * 60; if (!hitsAt(x, 0, z, 0.8, 0)) break; } } const m = new T.Mesh(geo, new T.MeshLambertMaterial({ color: 0xffffff })); m.scale.set(0.6, 0.4, 0.6); m.position.set(x, 0.3, z); const c1 = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xdc2626 })); c1.scale.set(0.7, 0.3, 0.3); const c2 = c1.clone(); c2.scale.set(0.3, 0.3, 0.7); c1.position.y = c2.position.y = 0.05; m.add(c1, c2); scene.add(m); medkits.push(m); }
 
 /* ---------- partie ---------- */
 let best = 0; try { best = +localStorage.getItem("tir-best") || 0; } catch (e) {}
@@ -607,7 +729,7 @@ function clearWorld() {
 }
 function start() {
   clearWorld(); clearFx(); MOOD.k = 0; mode = "solo";
-  Object.assign(P, { x: 6, y: 0, z: 2.2, vy: 0, yaw: Math.PI / 2, pitch: 0, hp: 100, ground: true });
+  Object.assign(P, CARTE === "port" ? { x: -3, y: 0, z: -2, vy: 0, yaw: Math.PI, pitch: 0, hp: 100, ground: true } : { x: 6, y: 0, z: 2.2, vy: 0, yaw: Math.PI / 2, pitch: 0, hp: 100, ground: true });
   refillAll(); equip(0); crouch = false; crouchToggle = false; prevWeapon = null; score = 0; kills = 0; shots = 0; hits = 0; wave = 0; between = 0; aimHeld = false;
   state = "play"; $("#panel").hidden = true; nextWave(); hud();
   if (!isTouch && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
@@ -623,6 +745,10 @@ function gameOver() {
   $("#again").onclick = start;
 }
 $("#go").onclick = start;
+// choix de la carte (la page se recharge sur la carte choisie)
+const MAPS = { lotissement: { name: "Le Lotissement", desc: "Petit quartier, maisons à étage. Idéal de 2 à 6." }, port: { name: "Le Port", desc: "Grand parc à conteneurs, grues, bureaux. Idéal de 6 à 10." } };
+function mapPicker() { const el = $("#maps"); if (!el) return; el.innerHTML = Object.entries(MAPS).map(([k, m]) => `<button class="ghost mapb" data-k="${k}" aria-pressed="${k === CARTE}" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;margin:0;${k === CARTE ? "background:#fff;color:#111;" : ""}"><b>${m.name}</b><small style="opacity:.8">${m.desc}</small></button>`).join(""); el.querySelectorAll(".mapb").forEach(b => b.onclick = () => { if (b.dataset.k !== CARTE) location.href = location.pathname + "?carte=" + b.dataset.k; }); }
+mapPicker();
 function hud() {
   $("#hp").style.width = Math.max(0, P.hp) + "%"; hudAmmo();
   if (mode === "mp") return;
@@ -723,7 +849,7 @@ function impactDecal(hit) {
 function clearFx() { for (const d of decals) scene.remove(d); decals.length = 0; for (const s of shells) scene.remove(s); shells.length = 0; }
 // herbe en touffes (une seule géométrie instanciée, légère)
 {
-  const n = isTouch ? 1400 : 3200, gg = new T.ConeGeometry(0.05, 0.32, 3); gg.translate(0, 0.16, 0);
+  const n = CARTE === "port" ? 0 : isTouch ? 1400 : 3200, gg = new T.ConeGeometry(0.05, 0.32, 3); gg.translate(0, 0.16, 0);
   const im = new T.InstancedMesh(gg, new T.MeshLambertMaterial({ color: 0xffffff }), n), m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color(); let k = 0;
   for (let i = 0; i < n * 3 && k < n; i++) {
     const x = (Math.random() * 2 - 1) * (MX - 1), z = (Math.random() * 2 - 1) * (MZ - 1);
@@ -759,7 +885,7 @@ function lockPointer() { if (!isTouch && cv.requestPointerLock) { try { const r 
 function enterMP() { clearWorld(); mode = "mp"; refillAll(); equip(cur); crouch = false; crouchToggle = false; shots = 0; hits = 0; state = "play"; aimHeld = false; $("#panel").hidden = true; $("#wave").textContent = ""; $("#left").textContent = ""; lockPointer(); }
 function exitMP() { mode = "solo"; state = "menu"; aimHeld = false; if (document.exitPointerLock) document.exitPointerLock(); }
 function setHurt(v) { hurt = v; }
-window.TIRCORE = { T, scene, camera, P, geo, solids, hitsAt, groundAt, spark, floatTxt, enterMP, exitMP, lockPointer, setHurt, isTouch, tracers, gunFlash: flash, explode, WEAPONS,
+window.TIRCORE = { CARTE, MX, MZ, T, scene, camera, P, geo, solids, hitsAt, groundAt, spark, floatTxt, enterMP, exitMP, lockPointer, setHurt, isTouch, tracers, gunFlash: flash, explode, WEAPONS,
   set state(v) { state = v; }, get state() { return state; }, get mode() { return mode; }, refill() { refillAll(); hudAmmo(); }, get acc() { return shots ? hits / shots : 0; }, get weapon() { return W().id; }, get crouch() { return crouch; }, setWave: n => { wave = n - 1; nextWave(); }, get mood() { return MOOD.k; }, HOUSES };
-window.TIR = { get crouch() { return crouch; }, setWave: n => { wave = n - 1; nextWave(); }, get mood() { return MOOD.k; }, set crouchHold(v) { crouchHeld = v; }, HOUSES, navTarget, start, get state() { return state; }, P, enemies, shoot, get score() { return score; }, look, equip, bolts, get wave() { return wave; }, set aim(v) { aimHeld = v; }, makeRobot, los };
+window.TIR = { get crouch() { return crouch; }, get enemies() { return enemies; }, setWave: n => { wave = n - 1; nextWave(); }, get mood() { return MOOD.k; }, set crouchHold(v) { crouchHeld = v; }, HOUSES, navTarget, start, get state() { return state; }, P, enemies, shoot, get score() { return score; }, look, equip, bolts, get wave() { return wave; }, set aim(v) { aimHeld = v; }, makeRobot, los };
 }

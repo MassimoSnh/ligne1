@@ -1,7 +1,7 @@
 /* Service worker : rend l'arcade installable et l'ouvre même avec un réseau faible.
    Les pages et scripts du site sont pris sur le réseau en priorité (pour avoir toujours la dernière version),
    avec la copie en cache en secours. Les bibliothèques externes (3D, polices) sont gardées en cache. */
-const CACHE = "arcade-v3";
+const CACHE = "arcade-v4";
 const CORE = ["./", "index.html", "manifest.webmanifest", "firebase-config.js", "shared/games.js", "shared/online.js", "shared/app.js", "shared/lobby.js", "shared/neon.css", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

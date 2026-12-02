@@ -1,4 +1,5 @@
 "use strict";
+let dTours = 3;
 {
 const snd = n => window.SFX && window.SFX.play(n); let lastSec = 0;
 const $ = s => document.querySelector(s), cv = $("#cv"), g = cv.getContext("2d");
@@ -158,7 +159,9 @@ setInterval(loop, 250);
 /* ---------- salon ---------- */
 L.init({
   id: "dessin", title: "Dessine et devine", min: 2, max: 10,
-  initState: (ctx) => { const roster = Object.entries(ctx.players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0)).map(x => x[0]); return { roster, total: roster.length * (roster.length <= 3 ? 2 : 1), turn: 0, drawer: roster[0], phase: "choose", endsAt: Math.round(ctx.now() + CHOOSE_T), hash: "", shape: "" }; },
+  lobbyExtra: ctx => `<label class="lb-small" style="display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0;font-size:15px">Tours de dessin : <select id="dtours" ${ctx.isHost() ? "" : "disabled"} style="min-height:40px;border-radius:8px;font:700 15px Inter;padding:0 8px">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === dTours ? "selected" : ""}>${n} ${n > 1 ? "tours" : "tour"}</option>`).join("")}</select></label><p class="lb-small">Chaque joueur dessine ${dTours} fois${ctx.isHost() ? "" : " (l'hôte choisit)"}.</p>`,
+  lobbyBind: ctx => { const sl = document.getElementById("dtours"); if (sl) sl.onchange = () => { dTours = +sl.value; sl.closest("label").nextElementSibling.textContent = `Chaque joueur dessine ${dTours} fois.`; }; },
+  initState: (ctx) => { const roster = Object.entries(ctx.players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0)).map(x => x[0]); return { roster, total: roster.length * dTours, turn: 0, drawer: roster[0], phase: "choose", endsAt: Math.round(ctx.now() + CHOOSE_T), hash: "", shape: "" }; },
   onStart(ctx) {
     on = true; turn = -1; myPts = 0; seenDraw = new Set(); $("#log").innerHTML = ""; $("#panel").hidden = true; ctx.setScore({ pts: 0 });
     if (!subbed) { subbed = true; ctx.sub("draw", onDraw, 3000); ctx.sub("chat", onChat, 60); }

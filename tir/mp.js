@@ -4,10 +4,10 @@
 const $ = s => document.querySelector(s), C = window.TIRCORE, T = C.T;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const MODES = { ffa: { name: "Match à mort", desc: "Chacun pour soi. Le premier à 15 éliminations gagne.", limit: 15, time: 480 }, dom: { name: "Domination", desc: "Deux équipes, trois drapeaux A, B, C. Reste près d'un drapeau pour le capturer. Chaque drapeau tenu rapporte 1 point par seconde. Premier à 150.", limit: 150, time: 600 } };
-const FLAGS = { A: { x: -27, z: -13 }, B: { x: -3.5, z: 13.5 }, C: { x: 27.5, z: -8 } };
+const FLAGS = C.CARTE === "port" ? { A: { x: -38, z: -16 }, B: { x: -3, z: -2 }, C: { x: 36, z: 14 } } : { A: { x: -27, z: -13 }, B: { x: -3.5, z: 13.5 }, C: { x: 27.5, z: -8 } };
 const TEAMC = { A: 0x3b82f6, B: 0xef4444 }, TEAMN = { A: "Bleus", B: "Rouges" }, TEAMH = { A: "#3b82f6", B: "#ef4444" };
 const PAL = [0xf59e0b, 0x22c55e, 0xa855f7, 0x06b6d4, 0xec4899, 0x84cc16, 0xf97316, 0x14b8a6];
-const SP = [[-28, -14], [-26, 14], [-14, -1], [-8, 18], [-6, -21], [2, 12], [6, -14], [14, -2], [18, 21], [26, -18], [29, 6], [30, -6], [-31, -6], [-18, 21], [10, 22], [22, -10], [-24, -23], [0, 23]].filter(([x, z]) => !C.hitsAt(x, 0, z, 0.5, 0));
+const SP = (C.CARTE === "port" ? (() => { const out = []; for (let x = -56; x <= 56; x += 8) for (let z = -38; z <= 40; z += 7) out.push([x + (z % 2 ? 2 : 0), z]); return out; })() : [[-28, -14], [-26, 14], [-14, -1], [-8, 18], [-6, -21], [2, 12], [6, -14], [14, -2], [18, 21], [26, -18], [29, 6], [30, -6], [-31, -6], [-18, 21], [10, 22], [22, -10], [-24, -23], [0, 23]]).filter(([x, z]) => !C.hitsAt(x, 0, z, 0.7, 0));
 let R = null, code = null, meta = null, players = {}, live = {}, scores = {}, dom = null, offset = 0, joinedAt = 0, unsub = [], liveT = 0, hostT = 0, hostAcc = 0, inGame = false, lastAttacker = null, ended = false, feed = [], flagMeshes = {};
 const me = { alive: true, hp: 100, kills: 0, deaths: 0, respawnT: 0, prot: 0, team: null, seq: 0 };
 const avatars = {}, WNAME = Object.fromEntries(C.WEAPONS.map(w => [w.id, w.short]));
@@ -56,7 +56,7 @@ async function create(mode) {
     const s = await R.d.get(R.d.ref(R.rdb, `rooms/${c}/meta`)); const v = s.val();
     if (!v || now() - (v.created || 0) > 6 * 3600e3) break;
   }
-  await R.d.set(R.d.ref(R.rdb, `rooms/${c}/meta`), { host: R.uid, mode, state: "lobby", created: R.d.serverTimestamp(), limit: MODES[mode].limit, time: MODES[mode].time });
+  await R.d.set(R.d.ref(R.rdb, `rooms/${c}/meta`), { host: R.uid, mode, map: C.CARTE, state: "lobby", created: R.d.serverTimestamp(), limit: MODES[mode].limit, time: MODES[mode].time });
   join(c);
 }
 async function join(c) {
@@ -90,13 +90,16 @@ function lobby() {
   if (!meta || inGame || meta.state === "end") return;
   const list = Object.entries(players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0)), n = list.length, host = players[meta.host];
   const M = MODES[meta.mode];
-  panel(`<h1 style="letter-spacing:6px">${code}</h1><p>Donne ce code à tes collègues · <b>${M.name}</b></p>
+  const MN = { lotissement: "Le Lotissement", port: "Le Port" };
+  panel(`<h1 style="letter-spacing:6px">${code}</h1><p>Donne ce code à tes collègues · <b>${M.name}</b> · carte <b>${MN[meta.map || "lotissement"]}</b></p>
+    ${isHost() ? `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${Object.entries(MN).map(([k, v]) => `<button class="ghost mapsel" data-k="${k}" aria-pressed="${k === (meta.map || "lotissement")}" style="${k === (meta.map || "lotissement") ? "background:#fff;color:#111" : ""}">${v}</button>`).join("")}</div><p class="small" style="color:#94a3b8;font-size:13px">Le Port est conseillé à partir de 6 joueurs.</p>` : ""}
     <div style="text-align:left;margin:12px 0">${list.map(([uid, x]) => `<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;margin:4px 0;border-radius:10px;background:#ffffff10"><span style="width:12px;height:12px;border-radius:50%;background:#${colorOf(uid).toString(16).padStart(6, "0")}"></span><b style="flex:1">${esc(x.pseudo)}</b>${meta.mode === "dom" ? `<span style="color:${TEAMH[x.team]}">${TEAMN[x.team]}</span>` : ""}${uid === meta.host ? `<span style="color:#fde68a">hôte</span>` : ""}</div>`).join("")}</div>
     ${meta.mode === "dom" ? `<button class="ghost" id="swap">Changer d'équipe</button><br>` : ""}
     ${isHost() ? `<button class="btn" id="launch" ${n < 2 ? "disabled" : ""}>Lancer la partie</button>${n < 2 ? `<p class="small" style="color:#94a3b8">Il faut au moins 2 joueurs.</p>` : ""}` : `<p>En attente que <b>${esc(host ? host.pseudo : "l'hôte")}</b> lance la partie…</p>`}
     <br><button class="ghost" id="quit">Quitter le salon</button>`);
   if ($("#swap")) $("#swap").onclick = () => R.d.update(p(`players/${R.uid}`), { team: me.team === "A" ? "B" : "A" });
   if ($("#launch")) $("#launch").onclick = launch;
+  document.querySelectorAll(".mapsel").forEach(b => b.onclick = () => { if (isHost() && b.dataset.k !== (meta.map || "lotissement")) R.d.update(p("meta"), { map: b.dataset.k, mapAt: R.d.serverTimestamp() }); });
   $("#quit").onclick = leave;
 }
 async function launch() {
@@ -105,6 +108,7 @@ async function launch() {
   await R.d.update(p("meta"), { state: "play", startAt: R.d.serverTimestamp(), winner: "", round: (meta.round || 0) + 1 });
 }
 function onMeta() {
+  if (meta && (meta.map || "lotissement") !== C.CARTE) { location.href = location.pathname + "?carte=" + (meta.map || "lotissement") + "#salon=" + code; return; }
   if (!meta) { panel(`<h1>Salon fermé</h1><button class="btn" id="back">Retour</button>`); $("#back").onclick = home; return; }
   if (meta.state === "play" && !inGame) startGame();
   else if (meta.state === "end" && !ended) endGame();
@@ -266,7 +270,7 @@ function hostTick(dt) {
   }
 }
 function hostMigrate() {
-  if (!meta || players[meta.host]) return;
+  if (!meta || players[meta.host] || (meta.mapAt && now() - meta.mapAt < 20000)) return; // pendant un changement de carte, l'hôte recharge sa page
   const first = Object.entries(players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0))[0];
   if (first && first[0] === R.uid) R.d.update(p("meta"), { host: R.uid });
 }
